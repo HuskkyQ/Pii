@@ -20,12 +20,13 @@ if [ ! -s "$KEY_FILE" ]; then
   echo "先生成：docker exec $MAGPIE magpie gateway-key add pii > $KEY_FILE" >&2
   exit 1
 fi
+KEY="$(tr -d '[:space:]' < "$KEY_FILE")"
 
 echo "① 从 $MAGPIE 拉模型目录…"
-docker exec "$MAGPIE" sh -c 'curl -s http://127.0.0.1:3425/v1/models' > /tmp/magpie-models.json
+docker exec -e KEY="$KEY" "$MAGPIE" sh -c 'curl -fsS -H "Authorization: Bearer $KEY" http://127.0.0.1:3425/v1/models' > /tmp/magpie-models.json
 
 echo "② 生成 models.json…"
-KEY="$(tr -d '[:space:]' < "$KEY_FILE")" node -e '
+KEY="$KEY" node -e '
 const fs = require("node:fs");
 const raw = JSON.parse(fs.readFileSync("/tmp/magpie-models.json", "utf8"));
 const models = raw.data.map((m) => {
